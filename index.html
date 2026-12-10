@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PUBG ЛУДКА</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .header {
+            background: linear-gradient(180deg, #1a2332 0%, #0d1117 100%);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #21262d;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo {
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: 1px;
+            color: #f0b429;
+        }
+        .balance {
+            background: #21262d;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .balance span { color: #f0b429; }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            overflow-x: auto;
+            background: #0d1117;
+        }
+        .tab {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #21262d;
+            color: #8b949e;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            border: none;
+            cursor: pointer;
+        }
+        .tab.active {
+            background: #f0b429;
+            color: #0d1117;
+        }
+
+        .section-title {
+            padding: 16px 20px 8px;
+            font-size: 13px;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .cases {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 0 16px 100px;
+        }
+        .case {
+            background: #161b22;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #21262d;
+            position: relative;
+        }
+        .case-img {
+            height: 120px;
+            background: linear-gradient(135deg, #1a2a1a 0%, #0d1a0d 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            position: relative;
+        }
+        .case-img::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(13,17,23,0.8), transparent);
+        }
+        .case-info {
+            padding: 12px;
+        }
+        .case-name {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .case-price {
+            color: #f0b429;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .case-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #f0b429;
+            color: #0d1117;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 10px;
+            z-index: 2;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #161b22;
+            border-top: 1px solid #21262d;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0 20px;
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #8b949e;
+            font-size: 11px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        .nav-item.active { color: #f0b429; }
+        .nav-icon { font-size: 22px; }
+
+        /* Экран открытия кейса */
+        .open-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #0d1117;
+            z-index: 200;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .open-screen.show { display: flex; }
+        .spin-area {
+            width: 100%;
+            max-width: 340px;
+            height: 140px;
+            background: #161b22;
+            border-radius: 16px;
+            border: 2px solid #f0b429;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 30px;
+        }
+        .spin-track {
+            display: flex;
+            height: 100%;
+            transition: transform 4s cubic-bezier(0.15, 0.85, 0.25, 1);
+        }
+        .spin-item {
+            min-width: 110px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-right: 1px solid #21262d;
+            font-size: 32px;
+        }
+        .spin-pointer {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 100%;
+            background: #f0b429;
+            z-index: 5;
+        }
+        .result {
+            text-align: center;
+            margin-top: 20px;
+            display: none;
+        }
+        .result.show { display: block; }
+        .result-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f0b429;
+            margin-bottom: 8px;
+        }
+        .btn {
+            background: #f0b429;
+            color: #0d1117;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        .btn.secondary {
+            background: #21262d;
+            color: #e6edf3;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">PUBG ЛУДКА</div>
+        <div class="balance">💰 <span id="balance">12 450</span></div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active">Кейсы</button>
+        <button class="tab">Апгрейд</button>
+        <button class="tab">Батлы</button>
+        <button class="tab">Инвентарь</button>
+    </div>
+
+    <div class="section-title">Популярные кейсы</div>
+    <div class="cases" id="cases">
+        <!-- кейсы генерируются JS -->
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-item active">
+            <div class="nav-icon">📦</div>
+            Кейсы
+        </button>
+        <button class="nav-item">
+            <div class="nav-icon">⬆️</div>
+            Апгрейд
+        </button>
+        <button class="nav-item">
+            <div class="nav-icon">⚔️</div>
+            Батлы
+        </button>
+        <button class="nav-item">
+            <div class="nav-icon">👤</div>
+            Профиль
+        </button>
+    </div>
+
+    <!-- Экран открытия -->
+    <div class="open-screen" id="openScreen">
+        <div class="spin-area">
+            <div class="spin-pointer"></div>
+            <div class="spin-track" id="spinTrack"></div>
+        </div>
+        <div class="result" id="result">
+            <div class="result-name" id="resultName">AKM — Glacier</div>
+            <div style="color:#8b949e;font-size:14px;">Редкий скин</div>
+        </div>
+        <button class="btn" id="openBtn" onclick="startSpin()">Открыть за 150 ₽</button>
+        <button class="btn secondary" style="margin-top:10px" onclick="closeOpen()">Назад</button>
+    </div>
+
+    <script>
+        // Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#0d1117');
+        tg.setBackgroundColor('#0d1117');
+
+        // Данные кейсов (PUBG тематика)
+        const cases = [
+            { name: "Erangel Case", price: 150, emoji: "🔫", badge: "HOT" },
+            { name: "Miramar Case", price: 320, emoji: "🎯", badge: "" },
+            { name: "Sanhok Case", price: 89, emoji: "🌲", badge: "NEW" },
+            { name: "Vikendi Case", price: 450, emoji: "❄️", badge: "" },
+            { name: "Livik Case", price: 199, emoji: "🏝️", badge: "" },
+            { name: "Karakin Case", price: 75, emoji: "🏜️", badge: "CHEAP" },
+        ];
+
+        const skins = [
+            { name: "AKM — Glacier", emoji: "🔫", rarity: "legendary" },
+            { name: "M416 — Aurora", emoji: "🔫", rarity: "epic" },
+            { name: "AWM — Dragon", emoji: "🎯", rarity: "legendary" },
+            { name: "UMP45 — Neon", emoji: "🔫", rarity: "rare" },
+            { name: "Pan — Gold", emoji: "🍳", rarity: "epic" },
+            { name: "Level 3 Helmet", emoji: "🪖", rarity: "common" },
+            { name: "Ghillie Suit", emoji: "🌿", rarity: "rare" },
+            { name: "Kar98k — Phantom", emoji: "🎯", rarity: "legendary" },
+        ];
+
+        // Рисуем кейсы
+        const casesEl = document.getElementById('cases');
+        cases.forEach((c, i) => {
+            const div = document.createElement('div');
+            div.className = 'case';
+            div.onclick = () => openCase(i);
+            div.innerHTML = `
+                ${c.badge ? `<div class="case-badge">${c.badge}</div>` : ''}
+                <div class="case-img">${c.emoji}</div>
+                <div class="case-info">
+                    <div class="case-name">${c.name}</div>
+                    <div class="case-price">${c.price} ₽</div>
+                </div>
+            `;
+            casesEl.appendChild(div);
+        });
+
+        let currentCase = 0;
+
+        function openCase(index) {
+            currentCase = index;
+            document.getElementById('openScreen').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            document.getElementById('openBtn').style.display = 'block';
+            document.getElementById('openBtn').textContent = `Открыть за ${cases[index].price} ₽`;
+            // заполняем ленту
+            const track = document.getElementById('spinTrack');
+            track.innerHTML = '';
+            track.style.transform = 'translateX(0)';
+            for (let i = 0; i < 30; i++) {
+                const s = skins[Math.floor(Math.random() * skins.length)];
+                const item = document.createElement('div');
+                item.className = 'spin-item';
+                item.innerHTML = `<div>${s.emoji}</div><div style="font-size:10px;margin-top:4px;color:#8b949e">${s.name.split('—')[0]}</div>`;
+                track.appendChild(item);
+            }
+        }
+
+        function startSpin() {
+            const track = document.getElementById('spinTrack');
+            const btn = document.getElementById('openBtn');
+            btn.style.display = 'none';
+
+            // случайный финальный скин
+            const winIndex = 15 + Math.floor(Math.random() * 8);
+            const offset = -(winIndex * 110 - 115); // центрируем
+            track.style.transform = `translateX(${offset}px)`;
+
+            setTimeout(() => {
+                const winSkin = skins[Math.floor(Math.random() * skins.length)];
+                document.getElementById('resultName').textContent = winSkin.name;
+                document.getElementById('result').classList.add('show');
+                // фейковый баланс
+                let bal = parseInt(document.getElementById('balance').textContent.replace(/\s/g,''));
+                bal -= cases[currentCase].price;
+                document.getElementById('balance').textContent = bal.toLocaleString('ru');
+            }, 4200);
+        }
+
+        function closeOpen() {
+            document.getElementById('openScreen').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
